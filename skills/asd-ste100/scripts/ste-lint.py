@@ -79,10 +79,15 @@ LIST_ITEM_START = re.compile(
 )
 CONJUNCTION_END = re.compile(r"\b(?:and|or)\s*$", re.I)
 TABLE_SEPARATOR_CELL = re.compile(r"^:?-{3,}:?$")
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+SENTENCE_END = re.compile(r"[.!?]$")
+BLOCK_START = re.compile(r"^(?:#|>|[-*+]\s|[0-9]+[.)]\s)")
 
 
 def _word_re(base):
-    return re.compile(r"\b" + base + r"(?:s|es|ed|d|ing)?\b", re.I)
+    # "stop" doubles its last letter before -ed and -ing: stopped, stopping.
+    doubled = re.escape(base[-1]) + r"(?:ed|ing)"
+    return re.compile(r"\b" + base + r"(?:s|es|ed|d|ing|" + doubled + r")?\b", re.I)
 
 
 def _leading_spaces(line):
@@ -238,6 +243,62 @@ def _dangling_conjunction_findings(text, filename):
     return findings
 
 
+def _long_sentence(filename, lineno, col, n):
+    return {"file": filename, "line": lineno, "col": col,
+            "rule": "long-sentence", "level": "advisory-free",
+            "match": f"{n} words",
+            "message": f"Sentence has {n} words (cap {MAX_WORDS}). Split it."}
+
+
+def _long_sentence_findings(lines, table_cells, filename):
+    """Measure sentences that hard-wrap across the lines of one paragraph.
+
+    A blank line, fence, table row, heading, or list marker ends the running
+    sentence, so separate blocks never merge. Table cells are measured alone.
+    """
+    findings = []
+    in_fence = False
+    words, start = 0, None
+
+    def flush():
+        nonlocal words, start
+        if words > MAX_WORDS:
+            findings.append(_long_sentence(filename, start, 1, words))
+        words, start = 0, None
+
+    for lineno, raw_line in enumerate(lines, 1):
+        if CODE_FENCE.match(raw_line.strip()):
+            flush()
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if lineno - 1 in table_cells:
+            flush()
+            for segment, source_column in table_cells[lineno - 1]:
+                for sent in SENTENCE_SPLIT.split(INLINE_CODE.sub("", segment)):
+                    n = len(sent.split())
+                    if n > MAX_WORDS:
+                        findings.append(
+                            _long_sentence(filename, lineno, source_column + 1, n))
+            continue
+        line = INLINE_CODE.sub("", raw_line).strip()
+        if not line or BLOCK_START.match(line):
+            flush()
+        if not line:
+            continue
+        for index, piece in enumerate(SENTENCE_SPLIT.split(line)):
+            if index > 0:
+                flush()
+            if start is None:
+                start = lineno
+            words += len(piece.split())
+        if SENTENCE_END.search(line) or line.startswith("#"):
+            flush()
+    flush()
+    return findings
+
+
 def lint(text, filename="<stdin>"):
     findings = []
     words_total = 0
@@ -275,14 +336,7 @@ def lint(text, filename="<stdin>"):
                         seen_synonyms[(gi, base)] = (
                             lineno, source_column + m.start() + 1, m.group(0)
                         )
-            for sent in re.split(r"(?<=[.!?])\s+", line):
-                n = len(sent.split())
-                if n > MAX_WORDS:
-                    findings.append({"file": filename, "line": lineno,
-                                     "col": source_column + 1,
-                                     "rule": "long-sentence", "level": "advisory-free",
-                                     "match": f"{n} words",
-                                     "message": f"Sentence has {n} words (cap {MAX_WORDS}). Split it."})
+    findings.extend(_long_sentence_findings(lines, table_cells, filename))
     # synonym rotation: flag each member after the first, at its first occurrence
     for gi, group in enumerate(SYNONYM_GROUPS):
         present = [(seen_synonyms[(gi, b)], b) for b in group if (gi, b) in seen_synonyms]
@@ -440,6 +494,19 @@ def selftest():
     # single consistent term: no flag
     findings, _ = lint("Check the config. Check the output.")
     assert not any(f["rule"] == "synonym-rotation" for f in findings)
+    # doubled final consonant still counts as the same verb
+    findings, _ = lint("We stopped it. Then we halted it.")
+    assert any(f["rule"] == "synonym-rotation" for f in findings), findings
+    # a long sentence hard-wrapped across lines is measured as one sentence
+    wrapped = "\n".join([("word " * 11).strip()] * 3) + "."
+    findings, _ = lint(wrapped)
+    long_sentences = [f for f in findings if f["rule"] == "long-sentence"]
+    assert len(long_sentences) == 1 and long_sentences[0]["line"] == 1, long_sentences
+    # separate paragraphs and list items never merge into one sentence
+    findings, _ = lint(("word " * 15) + "\n\n" + ("word " * 15))
+    assert not any(f["rule"] == "long-sentence" for f in findings), findings
+    findings, _ = lint("- " + ("word " * 15) + "\n- " + ("word " * 15))
+    assert not any(f["rule"] == "long-sentence" for f in findings), findings
     # per-file labels
     findings, _ = lint("a; b", filename="x.md")
     assert findings[0]["file"] == "x.md"
@@ -457,13 +524,29 @@ def main(argv):
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a == "--baseline":
-            i += 1
-            baseline = int(argv[i])
-        elif a == "--disable":
-            i += 1
-            disabled = set(argv[i].split(","))
-        elif not a.startswith("--"):
+        name, eq, value = a.partition("=")
+        if name in ("--baseline", "--disable"):
+            if not eq:
+                i += 1
+                if i >= len(argv):
+                    print(f"ste-lint: {name} needs a value", file=sys.stderr)
+                    return 2
+                value = argv[i]
+            if name == "--baseline":
+                try:
+                    baseline = int(value)
+                except ValueError:
+                    print(f"ste-lint: --baseline needs a whole number, got {value!r}",
+                          file=sys.stderr)
+                    return 2
+            else:
+                disabled = set(value.split(","))
+        elif a == "--json":
+            pass
+        elif a.startswith("--"):
+            print(f"ste-lint: unknown option {a}", file=sys.stderr)
+            return 2
+        else:
             paths.append(a)
         i += 1
 
