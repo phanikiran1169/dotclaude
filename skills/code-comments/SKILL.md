@@ -5,7 +5,7 @@ description: >-
   Use before adding any comment, when asked to document or explain code in place, and when a comment
   is being corrected for style. Covers what earns a comment, how long it should be, and the specific
   failures: restating the code, conversational traces, and phrasing that reads as unnatural or
-  incomplete. For prose outside source files — docs, READMEs, posts — use no-ai-slop instead.
+  incomplete. For prose outside source files — docs, READMEs, posts — use asd-ste100 instead.
 ---
 
 # Code comments
