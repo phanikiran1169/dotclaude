@@ -330,15 +330,10 @@ fi
 # Install skills
 echo "Installing skills..."
 SKILLS_COUNT=0
-# Kept in the repo but not installed. no-ai-slop is replaced by asd-ste100.
-DISABLED_SKILLS=" no-ai-slop "
 if [ -d "$SCRIPT_DIR/skills" ]; then
     for skill_dir in "$SCRIPT_DIR/skills"/*/; do
         [ -d "$skill_dir" ] || continue
         skill_name=$(basename "$skill_dir")
-        case "$DISABLED_SKILLS" in
-            *" $skill_name "*) echo "  Skipping disabled skill: $skill_name"; continue ;;
-        esac
         echo "  Installing skill: $skill_name"
         mkdir -p "$CLAUDE_DIR/skills/$skill_name"
         if cp -r "$skill_dir"* "$CLAUDE_DIR/skills/$skill_name/"; then
@@ -361,14 +356,6 @@ for installed in "$CLAUDE_DIR/skills"/*/; do
         STALE_FOUND=1
         echo "    skill '$name'  ->  rm -rf $CLAUDE_DIR/skills/$name"
     fi
-    # A disabled skill is still in the repo, so the check above misses an older install of it.
-    case "$DISABLED_SKILLS" in
-        *" $name "*)
-            [ "$STALE_FOUND" -eq 0 ] && echo "" && echo "  Installed but not in this repo:"
-            STALE_FOUND=1
-            echo "    skill '$name' (disabled)  ->  rm -rf $CLAUDE_DIR/skills/$name"
-            ;;
-    esac
 done
 for installed in "$CLAUDE_DIR/commands"/*.md; do
     [ -f "$installed" ] || continue
