@@ -16,10 +16,11 @@ const re = (s) => new RegExp(s);
 
 // Actions that need the user's yes each time. The hook answers `ask`, so the user sees a prompt.
 const ASK_RULES = [
-  { id: 'git-commit',   regex: re(GIT + String.raw`commit(?![-\w])`),                           reason: 'commit needs your yes' },
+  { id: 'git-commit',   regex: re(GIT + String.raw`(?:commit|merge|revert|cherry-pick|am)(?![-\w])`), reason: 'commit needs your yes' },
   { id: 'git-push',     regex: re(GIT + String.raw`push\b`),                                    reason: 'push needs your yes' },
   { id: 'gh-pr',        regex: /\bgh\s+pr\s+(?:create|edit|ready|merge|close|reopen|comment|review)\b/, reason: 'pull request change needs your yes' },
   { id: 'git-branch',   regex: re(GIT + String.raw`(?:switch|checkout|pull|rebase|clone)\b`),  reason: 'branch or checkout change needs your yes' },
+  { id: 'gh-branch',    regex: /\bgh\s+(?:pr\s+checkout|repo\s+clone)\b/,                         reason: 'branch or clone change needs your yes' },
   { id: 'git-stash',    regex: re(GIT + String.raw`stash(?!\s+(?:list|show)\b)`),               reason: 'stash needs your yes' },
   { id: 'git-worktree', regex: re(GIT + String.raw`worktree\s+add\b`),                          reason: 'worktree needs your yes' },
   { id: 'venv',         regex: /\bpython[\d.]*\s+-m\s+venv\b|\bvirtualenv\b|\buv\s+venv\b|\bconda\s+(?:env\s+)?create\b/, reason: 'new venv needs your yes' },

@@ -51,6 +51,17 @@ const CASES = [
   ['Bash', bash(`gh pr create --title "add the hook" --body-file ${dir}/body-attr.md`), LOADED, 'ai-attribution'],
   ['Bash', bash('gh pr edit 12 --body "Add the hook; it asks."'), LOADED, 'ste-lint'],
   ['Bash', bash('git commit --amend --no-edit'), NOT_LOADED, 'git-commit'],
+
+  // Other commands that make a commit ask too. Read-only commands with a similar name pass.
+  ['Bash', bash('git merge --ff-only origin/main'), NOT_LOADED, 'git-commit'],
+  ['Bash', bash('git revert --no-edit HEAD'), NOT_LOADED, 'git-commit'],
+  ['Bash', bash('git cherry-pick abc123'), NOT_LOADED, 'git-commit'],
+  ['Bash', bash('git am fix.patch'), NOT_LOADED, 'git-commit'],
+  ['Bash', bash('git merge-base HEAD origin/main'), NOT_LOADED, 'allow'],
+  ['Bash', bash('git log --grep=revert'), NOT_LOADED, 'allow'],
+  ['Bash', bash('gh pr checkout 12'), NOT_LOADED, 'gh-branch'],
+  ['Bash', bash('gh repo clone owner/repo'), NOT_LOADED, 'gh-branch'],
+  ['Bash', bash('gh pr view 12 --json title'), NOT_LOADED, 'allow'],
   ['Bash', bash('gh issue create --title "x" --body "Co-Authored-By: Claude <noreply@anthropic.com>"'), LOADED, 'ai-attribution'],
   ['Bash', bash('gh issue create --title "x" --body "Tests fail; see log."'), NOT_LOADED, 'allow'],
 
