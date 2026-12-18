@@ -153,6 +153,7 @@ Edit `hooks/pre_tool_use/block-dangerous-commands.js` to add or remove patterns.
 ```bash
 node hooks/pre_tool_use/test-patterns.js      # every case must block or pass as listed
 node hooks/pre_tool_use/test-coverage.js      # reports rules no case reaches
+node hooks/pre_tool_use/test-consent.js       # consent-gate: ask, deny and pass cases
 node hooks/post_tool_use/test-eval-provenance.js
 ```
 

@@ -28,6 +28,19 @@
           {
             "type": "command",
             "command": "node ~/.claude/hooks/pre_tool_use/protect-secrets.js"
+          },
+          {
+            "type": "command",
+            "command": "node ~/.claude/hooks/pre_tool_use/consent-gate.js"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/hooks/pre_tool_use/consent-gate.js"
           }
         ]
       },
