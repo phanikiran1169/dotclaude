@@ -55,6 +55,23 @@ function rmTargetsAllSafe(cmd, cwd) {
   });
 }
 
+// True only when every `>` redirect in the command writes to a scratch root or /dev. A `$VAR` in a
+// target is expanded from a `VAR=value` assignment in the same command. A relative target counts as
+// scratch only when the command runs inside a scratch root.
+function redirectTargetsAllScratch(cmd, cwd) {
+  const vars = {};
+  for (const m of cmd.matchAll(/(?:^|[;&|\s])([A-Za-z_]\w*)=([^\s;&|'"]+)/g)) vars[m[1]] = m[2];
+  const targets = [...cmd.matchAll(/(?<![>\d\w=])>\|?\s*([^\s>|&;'"]+)/g)].map((m) => m[1]);
+  if (targets.length === 0) return false;
+  const inScratch = SCRATCH_ROOT.test(effectiveCwd(cmd, cwd));
+  return targets.every((t) => {
+    const target = t.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (whole, name) => vars[name] ?? whole);
+    if (target.includes('$') || target.split('/').includes('..')) return false;
+    if (target.startsWith('/')) return SCRATCH_ROOT.test(target) || target.startsWith('/dev/');
+    return inScratch;
+  });
+}
+
 // Rules suppressed when every rm target is regenerable.
 const RM_RULES = new Set(['rm-recursive', 'rm-chained', 'rm-glob', 'rm-file', 'rmdir-unlink']);
 
@@ -214,8 +231,10 @@ function checkCommand(cmd, safetyLevel = SAFETY_LEVEL, cwd = '') {
   const threshold = LEVELS[safetyLevel] || 2;
   const masked = maskQuoted(cmd);
   const rmSafe = rmTargetsAllSafe(masked, cwd);
+  const redirectSafe = redirectTargetsAllScratch(masked, cwd);
   for (const p of PATTERNS) {
     if (rmSafe && RM_RULES.has(p.id)) continue;
+    if (redirectSafe && p.id === 'truncate-source') continue;
     const subject = RAW_RULES.has(p.id) ? cmd : masked;
     if (LEVELS[p.level] <= threshold && p.regex.test(subject)) {
       return { blocked: true, pattern: p };
@@ -260,5 +279,8 @@ async function main() {
 if (require.main === module) {
   main();
 } else {
-  module.exports = { PATTERNS, LEVELS, SAFETY_LEVEL, checkCommand, disabledRules, rmTargetsAllSafe, effectiveCwd };
+  module.exports = {
+    PATTERNS, LEVELS, SAFETY_LEVEL, GIT, checkCommand, disabledRules, rmTargetsAllSafe,
+    redirectTargetsAllScratch, effectiveCwd, maskQuoted,
+  };
 }

@@ -18,6 +18,15 @@ const CASES = [
   ['cd /tmp && mkdir -p wt && rmdir wt', '/ssd/project', 'allow'],
   ['rmdir outputs', '/ssd/project', 'BLOCK'],
 
+  // A redirect into scratch writes nothing that matters, also through a variable or a scratch cwd.
+  ['cd /tmp/claude-1000/s/1/scratchpad && cat > c.py', '/ssd/project', 'allow'],
+  ['S=/tmp/claude-1000/s/1/scratchpad; cat > $S/scan.py', '/ssd/project', 'allow'],
+  ['cat > c.py', '/tmp/claude-1000/s/1/scratchpad', 'allow'],
+  ['cat > src/model.py', '/ssd/project', 'BLOCK'],
+  ['cd /ssd/project && cat > c.py', '/tmp', 'BLOCK'],
+  ['S=/ssd/project; cat > $S/scan.py', '/tmp', 'BLOCK'],
+  ['S=/tmp/x; cat > $S/a.py; cat > src/b.py', '/ssd/project', 'BLOCK'],
+
   // Wiping the working directory stays refused, scratch or not.
   ['rm -rf .', '/tmp', 'BLOCK'],
   ['rm -rf *', '/tmp', 'BLOCK'],
