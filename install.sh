@@ -155,7 +155,10 @@ if [ -f "$CLAUDE_DIR/settings.json" ]; then
         # hooks.<event> array would be overwritten. Those are unioned instead: approvals granted
         # over time and hooks the user added themselves both survive an install. Every other key
         # takes the repo's value.
+        # Hook entries with the same matcher become one entry, and each hook in it occurs once.
+        # The live order comes first.
         if jq -s '
+              def dedupe: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);
               .[0] as $live | .[1] as $repo
             | ($live * $repo)
             | .permissions.allow = (($live.permissions.allow // []) + ($repo.permissions.allow // []) | unique)
@@ -163,7 +166,10 @@ if [ -f "$CLAUDE_DIR/settings.json" ]; then
             | .hooks = (
                 (($live.hooks // {}) | keys) + (($repo.hooks // {}) | keys) | unique
                 | map({ key: ., value: (
-                    (($live.hooks[.] // []) + ($repo.hooks[.] // [])) | unique_by(tojson)
+                    reduce (($live.hooks[.] // []) + ($repo.hooks[.] // []))[] as $e ([];
+                      (first(range(length) as $k | select(.[$k].matcher == $e.matcher) | $k) // null) as $i
+                      | if $i == null then . + [$e]
+                        else .[$i].hooks = ((.[$i].hooks // []) + ($e.hooks // []) | dedupe) end)
                   )})
                 | from_entries)
           ' "$CLAUDE_DIR/settings.json" "$SCRIPT_DIR/settings.json" > "$CLAUDE_DIR/settings.json.tmp"; then
