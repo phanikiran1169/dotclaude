@@ -88,15 +88,22 @@ function flagValues(cmd, flags) {
   return out;
 }
 
+// The text of a file flag. The value `-` means stdin, which a heredoc in the command supplies.
+function fileText(p, cmd, cwd) {
+  if (p !== '-') return readFile(p, cwd);
+  const heredoc = cmd.match(/<<-?\s*(['"]?)(\w+)\1\n([\s\S]*?)\n\s*\2\b/);
+  return heredoc ? heredoc[3] : '';
+}
+
 // The prose an action publishes: a commit message, a PR or issue title and body, or a comment.
 function publishedText(cmd, cwd) {
   const masked = shellOnly(cmd);
   if (re(GIT + String.raw`commit(?![-\w])`).test(masked)) {
-    const files = flagValues(cmd, ['-F', '--file']).map((p) => readFile(p, cwd));
+    const files = flagValues(cmd, ['-F', '--file']).map((p) => fileText(p, cmd, cwd));
     return [...flagValues(cmd, ['-m', '--message']), ...files].join('\n\n');
   }
   if (/\bgh\s+(?:pr|issue)\s+(?:create|edit|comment|review)\b/.test(masked)) {
-    const files = flagValues(cmd, ['-F', '--body-file']).map((p) => readFile(p, cwd));
+    const files = flagValues(cmd, ['-F', '--body-file']).map((p) => fileText(p, cmd, cwd));
     return [...flagValues(cmd, ['-t', '--title', '-b', '--body']), ...files].join('\n\n');
   }
   return '';

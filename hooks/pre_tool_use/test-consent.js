@@ -52,6 +52,13 @@ const CASES = [
   ['Bash', bash('gh pr edit 12 --body "Add the hook; it asks."'), LOADED, 'ste-lint'],
   ['Bash', bash('git commit --amend --no-edit'), NOT_LOADED, 'git-commit'],
 
+  // A message on stdin from a heredoc is checked like an -m message.
+  ['Bash', bash("git commit -q -F - <<'EOF'\nfeat(x): add the hook\n\nThe hook asks first.\nEOF"), LOADED, 'git-commit'],
+  ['Bash', bash("git commit -q -F - <<'EOF'\nfeat(x): add the hook\n\nThe hook asks; it is fine.\nEOF"), LOADED, 'ste-lint'],
+  ['Bash', bash("git commit -F - <<EOF\nfeat(x): add the hook\nEOF"), NOT_LOADED, 'ste-not-loaded'],
+  ['Bash', bash("git commit -F - <<'EOF'\nfeat(x): add it\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF"), LOADED, 'ai-attribution'],
+  ['Bash', bash("gh pr create --title \"add the hook\" --body-file - <<'EOF'\nThe hook asks; it is fine.\nEOF"), LOADED, 'ste-lint'],
+
   // Other commands that make a commit ask too. Read-only commands with a similar name pass.
   ['Bash', bash('git merge --ff-only origin/main'), NOT_LOADED, 'git-commit'],
   ['Bash', bash('git revert --no-edit HEAD'), NOT_LOADED, 'git-commit'],
