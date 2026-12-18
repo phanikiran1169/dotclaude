@@ -1,8 +1,8 @@
 # Working Agreement
 
 Short file on purpose. Detail lives in skills, which load when the situation calls for them.
-Hooks block destructive Bash commands, and secret files in Bash, Read, Edit and Write. They check
-nothing else.
+Hooks block some unsafe commands and ask before some git, dvc and eval actions.
+They have gaps. The rules below apply in full.
 
 A rule belongs here only if it is short, applies every turn, and is expensive to get wrong once.
 Everything else belongs in a skill.
