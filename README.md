@@ -37,7 +37,7 @@ dotclaude/
 ├── CLAUDE.md              # Development guidelines and behavior rules
 ├── settings.json          # Base configuration (permissions, hooks, statusline)
 ├── install.sh             # Deployment script to ~/.claude (backs up existing files)
-├── statusline-script.sh   # Status bar showing project, branch, model, time, user
+├── statusline-script.sh   # Status bar showing model, project, branch, context, usage limits, cost
 ├── hooks/pre_tool_use/    # Blocks destructive commands and credential leaks
 ├── hooks/post_tool_use/   # Reminds you to state a run's setup before quoting its numbers
 ├── skills/                # Situational guidance, loaded when the description matches
