@@ -67,6 +67,9 @@ If not, it does not belong.
   The 72-character wrap that applies to commit bodies does not apply here.
 - No rationale dumps or rejected alternatives.
 
+Load the `asd-ste100` skill before you write the title and body. A hook blocks text that fails its
+linter.
+
 Attribution and consent rules are in CLAUDE.md and apply here without being restated.
 
 ## One PR, one concern

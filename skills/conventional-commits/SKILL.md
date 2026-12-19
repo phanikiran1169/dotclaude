@@ -113,5 +113,8 @@ the same creation logic, so the factory added indirection without abstraction.
 If the changes cover several unrelated concerns, propose separate commits with explicit file paths
 per commit rather than staging everything at once.
 
+Load the `asd-ste100` skill before you write the message. A hook blocks a message that fails its
+linter.
+
 Git identity, AI attribution, consent before committing, and `--no-verify` are covered in CLAUDE.md
 and apply here without being restated.
