@@ -547,7 +547,7 @@ fi
 # Install marketplace plugins
 echo ""
 echo "Installing recommended plugins..."
-PLUGINS=("context7" "code-simplifier" "superpowers" "claude-md-management" "skill-creator")
+PLUGINS=("superpowers" "claude-md-management")
 
 # Marketplace plugins (academic writing): "marketplace_repo:plugin@marketplace_name"
 ACADEMIC_MARKETPLACES=(

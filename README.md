@@ -69,11 +69,8 @@ claude-profile   # Show current provider
 
 The installer automatically installs these recommended plugins:
 ```bash
-context7            # Enhanced codebase context and understanding
-code-simplifier     # Identify and simplify complex code
 superpowers         # Extended capabilities and workflows
 claude-md-management # CLAUDE.md tooling
-skill-creator       # Scaffolding for new skills
 codex               # Codex CLI integration (from the openai-codex marketplace)
 agy                 # Antigravity CLI integration (from the antigravity-cc marketplace)
 ```
